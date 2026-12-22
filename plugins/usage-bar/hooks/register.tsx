@@ -92,4 +92,30 @@ export const register: Register = on => {
       </Box>
     )
   })
+
+  // Claude Code stacks each plugin's band as a row of its own; this puts the two bars back on one line.
+  on('ui.render', { component: 'AbovePromptList' }, async ($, e, next) => {
+    const { rows } = e.props
+    const context = rows.find(r => r.plugin === 'context-bar')
+    const usage = rows.find(r => r.plugin === 'usage-bar')
+    if (!context || !usage) return next(e)
+
+    // Rows can only be drawn by the engine, so each part is its own `next`; other plugins' rows keep their place.
+    const draw = (part: typeof rows) => next({ ...e, props: { ...e.props, rows: part } })
+    const first = Math.min(rows.indexOf(context), rows.indexOf(usage))
+    const above = rows.slice(0, first)
+    const below = rows.slice(first).filter(r => r !== context && r !== usage)
+    const { Box } = $.ui.resolve(e)
+
+    return (
+      <Box flexDirection="column">
+        {above.length > 0 ? await draw(above) : null}
+        <Box key="bars" flexDirection="row" flexWrap="wrap" columnGap={1}>
+          {await draw([context])}
+          {await draw([usage])}
+        </Box>
+        {below.length > 0 ? await draw(below) : null}
+      </Box>
+    )
+  })
 }

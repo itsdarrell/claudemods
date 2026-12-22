@@ -9,6 +9,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 20,
     bodyColumns: 120,
@@ -68,6 +69,36 @@ test('the meters draw on the right of the band beneath', async ($, on) => {
     expect((await ui.find({ type: 'Text', text: /2h 13m/ }))?.text).toBe(' · 2h 13m')
     await ui.unmount()
   }
+})
+
+test('the two bars share a line, other rows keep their place', async ($, on) => {
+  // Stands in for the engine: draws the rows it is handed as their names.
+  on('ui.render', { component: 'AbovePromptList' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>{e.props.rows.map(r => r.plugin).join('+')}</Text>
+  })
+  const drawn = async (plugins: string[]) => {
+    const ui = await $.ui.mount({
+      plugin: 'usage-bar',
+      component: 'AbovePromptList',
+      surface: 'terminal',
+      props: {
+        ...BAND.props,
+        rows: plugins.map(plugin => ({ plugin, tree: { type: 'Text', props: {}, children: [plugin] } })),
+      },
+    } as never)
+    const texts = (await ui.findAll({ type: 'Text' })).map(t => t.text)
+    const bars = await ui.find({ key: 'bars' } as never)
+    await ui.unmount()
+    return { texts, bars: bars?.text }
+  }
+
+  expect((await drawn(['usage-bar', 'context-bar'])).texts).toEqual(['context-bar', 'usage-bar'])
+  const mixed = await drawn(['a', 'context-bar', 'b', 'usage-bar', 'c'])
+  expect(mixed.texts).toEqual(['a', 'context-bar', 'usage-bar', 'b+c'])
+  expect(mixed.bars).toBe('context-barusage-bar')
+  // Alone, the band is left to the engine.
+  expect(await drawn(['a', 'usage-bar'])).toEqual({ texts: ['a+usage-bar'], bars: undefined })
 })
 
 test('/usage-bar toggles', async $ => {
