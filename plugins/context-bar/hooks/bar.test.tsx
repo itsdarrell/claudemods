@@ -82,7 +82,7 @@ test('the band draws the scrolling legend beside the band beneath', async ($, on
       plugin: 'context-bar',
       component: 'AbovePrompt',
       surface,
-      props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 19 }, view: {} },
+      props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 19 }, view: {} },
     })
     expect((await ui.find({ type: 'Text', text: /^msgs 29\.7k/ }))?.text).toBe('msgs 29.7k   ')
     expect((await ui.find({ type: 'Text', text: /usage/ }))?.text).toBe('usage')
@@ -117,7 +117,7 @@ test('/context-bar scroll switches to a still top-2 legend and back', async ($, 
     plugin: 'context-bar',
     component: 'AbovePrompt',
     surface: 'terminal',
-    props: { hasSurvey: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 19 }, view: {} },
+    props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 120, scroll: { offset: 0, bodyRows: 19 }, view: {} },
   })
   // Still: starts at the biggest driver whatever the offset, and leaves out the third.
   expect((await ui.find({ type: 'Text', text: /^ msgs 29\.7k/ }))?.text).toBe(' msgs 29.7k   ')
